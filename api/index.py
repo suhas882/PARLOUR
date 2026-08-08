@@ -48,15 +48,15 @@ app.add_middleware(
 
 # Mount all API routers
 app.include_router(auth_router)
-app.include_router(bookings_router)
-app.include_router(services_router)
-app.include_router(testimonials_router)
-app.include_router(blogs_router)
-app.include_router(media_router)
-app.include_router(instagram_router)
-app.include_router(analytics_router)
-app.include_router(settings_router)
-app.include_router(ai_router)
+app.include_router(bookings_router, prefix="/api")
+app.include_router(services_router, prefix="/api")
+app.include_router(testimonials_router, prefix="/api")
+app.include_router(blogs_router, prefix="/api")
+app.include_router(media_router, prefix="/api")
+app.include_router(instagram_router, prefix="/api")
+app.include_router(analytics_router, prefix="/api")
+app.include_router(settings_router, prefix="/api")
+app.include_router(ai_router, prefix="/api")
 
 @app.on_event("startup")
 def startup_db_seeding():
