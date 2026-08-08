@@ -4,7 +4,12 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, "parlour.db")
+
+if os.getenv("VERCEL") == "1":
+    DB_PATH = "/tmp/parlour.db"
+else:
+    DB_PATH = os.path.join(BASE_DIR, "parlour.db")
+
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DB_PATH}")
 
 # Adjust connection arguments based on database type (e.g. check if sqlite)
