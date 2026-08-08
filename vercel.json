@@ -18,7 +18,15 @@
       "dest": "api/index.py"
     },
     {
-      "src": "/(.*)",
+      "src": "/assets/(.*)",
+      "headers": { "cache-control": "public, max-age=31536000, immutable" }
+    },
+    {
+      "src": "/images/(.*)",
+      "headers": { "cache-control": "public, max-age=86400" }
+    },
+    {
+      "src": "/((?!api|assets|images|favicon.ico).*)",
       "dest": "/index.html"
     }
   ]
