@@ -625,14 +625,10 @@ footer a:hover {
 
 .modal-grid {
     display: grid;
-    grid-template-columns: 1fr;
     gap: 0.75rem;
 }
 
 .book-option {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
     padding: 1rem;
     border-radius: 6px;
     border: 1px solid var(--border-color);
@@ -680,7 +676,6 @@ footer a:hover {
 }
 
 .modal-form {
-    display: none;
     margin-top: 1.5rem;
     padding-top: 1.5rem;
     border-top: 1px dashed var(--border-color);
