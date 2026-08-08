@@ -21,6 +21,21 @@ app = FastAPI(
     openapi_url="/api/openapi.json"
 )
 
+from fastapi.responses import JSONResponse
+from fastapi import Request
+
+@app.exception_handler(Exception)
+def global_exception_handler(request: Request, exc: Exception):
+    import traceback
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": str(exc),
+            "type": type(exc).__name__,
+            "traceback": traceback.format_exc()
+        }
+    )
+
 # Configure CORS Middleware
 # Allows development client (localhost:5173) and Vercel domains to fetch backend endpoints
 app.add_middleware(
