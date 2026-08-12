@@ -26,7 +26,7 @@
       "headers": { "cache-control": "public, max-age=86400" }
     },
     {
-      "src": "/((?!api|assets|images|favicon.ico).*)",
+      "src": "/((?!api|assets|images|favicon.ico|robots\\.txt|sitemap\\.xml|google56431a07c1beca09\\.html|602cce983af8493fb5b9eeea377c6249\\.txt).*)",
       "dest": "/index.html"
     }
   ]
