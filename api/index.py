@@ -87,7 +87,8 @@ def startup_db_seeding():
                 "google_maps_iframe": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3840.4079867018317!2d80.1245084!3d15.8285514!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a4b01053f350ec9%3A0xaad61a5b81a5c68f!2sVarshini%20Beauty%20Parlour%2C%20Chirala!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin",
                 "google_reviews_link": "https://share.google/j1UJa43TyOJhqfgnO",
                 "meta_title_general": "VARSHINI BEAUTY PARLOUR CHIRALA | Professional Luxury Salon & Bridal Artistry",
-                "meta_description_general": "Experience world-class bridal makeup, hair styling, skin care, and luxury spa packages by Ranjitha Majeti, the premier makeup artist in Chirala. Request an appointment today."
+                "meta_description_general": "Experience world-class bridal makeup, hair styling, skin care, and luxury spa packages by Ranjitha Majeti, the premier makeup artist in Chirala. Request an appointment today.",
+                "gemini_api_key": ""
             }
             for k, v in defaults.items():
                 setting = Settings(key=k, value=v)

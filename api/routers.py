@@ -4,6 +4,7 @@ import json
 import datetime
 import smtplib
 import random
+import hashlib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from typing import List, Optional
@@ -669,6 +670,25 @@ def delete_media(media_id: int, admin: Admin = Depends(get_current_admin), db: S
     return {"status": "success", "message": "Media item deleted successfully."}
 
 # ----------------- Instagram Endpoints -----------------
+DEFAULT_THUMBNAILS = [
+    "/images/hero_bridal.png",
+    "/images/bridal_saree_look.png",
+    "/images/engagement_look.png",
+    "/images/hair_braid_flowers.png",
+    "/images/hair_style_braid.png",
+    "/images/party_makeup.png",
+    "/images/skincare_facial.png",
+    "/images/skincare_glow.png",
+    "/images/birthday_makeup_1.png",
+    "/images/nails_bridal.png"
+]
+
+def get_default_thumbnail(url: str) -> str:
+    # Consistency hash mapping for URL to a local thumbnail
+    hash_val = int(hashlib.md5(url.encode('utf-8')).hexdigest(), 16)
+    idx = hash_val % len(DEFAULT_THUMBNAILS)
+    return DEFAULT_THUMBNAILS[idx]
+
 @instagram_router.get("/reels")
 def get_reels(db: Session = Depends(get_db)):
     reels = db.query(InstagramReel).filter(InstagramReel.is_visible == True).order_by(InstagramReel.is_pinned.desc(), InstagramReel.created_at.desc()).all()
@@ -685,7 +705,7 @@ def get_reels(db: Session = Depends(get_db)):
                 url=mr["url"],
                 caption=mr["caption"],
                 publish_date=mr["publish_date"],
-                thumbnail_url="/images/hero_bridal.png",
+                thumbnail_url=get_default_thumbnail(mr["url"]),
                 is_visible=True
             )
             db.add(reel)
@@ -706,7 +726,7 @@ def add_custom_reel(request: CustomReelCreate, admin: Admin = Depends(get_curren
         url=url,
         caption=request.caption or "Stunning makeover by Ranjitha Majeti",
         publish_date=request.publish_date or datetime.date.today().strftime("%Y-%m-%d"),
-        thumbnail_url=request.thumbnail_url or "/images/hero_bridal.png",
+        thumbnail_url=request.thumbnail_url or get_default_thumbnail(url),
         is_pinned=request.is_pinned
     )
     db.add(reel)
@@ -815,7 +835,8 @@ def get_settings(db: Session = Depends(get_db)):
         "google_maps_iframe": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3840.4079867018317!2d80.1245084!3d15.8285514!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a4b01053f350ec9%3A0xaad61a5b81a5c68f!2sVarshini%20Beauty%20Parlour%2C%20Chirala!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin",
         "google_reviews_link": "https://share.google/j1UJa43TyOJhqfgnO",
         "meta_title_general": "VARSHINI BEAUTY PARLOUR CHIRALA | Professional Luxury Salon & Bridal Artistry",
-        "meta_description_general": "Experience world-class bridal makeup, hair styling, skin care, and luxury spa packages by Ranjitha Majeti, the premier makeup artist in Chirala. Request an appointment today."
+        "meta_description_general": "Experience world-class bridal makeup, hair styling, skin care, and luxury spa packages by Ranjitha Majeti, the premier makeup artist in Chirala. Request an appointment today.",
+        "gemini_api_key": ""
     }
     
     for key, value in defaults.items():
@@ -841,33 +862,48 @@ def update_settings(request: SettingsUpdate, admin: Admin = Depends(get_current_
     db.commit()
     return {"status": "success", "message": "Settings updated successfully."}
 
+# Helper to get gemini api key from env or db
+def get_gemini_key(db: Session) -> Optional[str]:
+    key = os.getenv("GEMINI_API_KEY")
+    if not key:
+        setting = db.query(Settings).filter(Settings.key == "gemini_api_key").first()
+        if setting:
+            key = setting.value
+    return key
+
 # ----------------- AI Assistant Endpoints -----------------
 @ai_router.post("/chat")
-async def ai_chat(request: AIChatRequest):
-    response = await AIService.chat_assistant(request.message, request.history)
+async def ai_chat(request: AIChatRequest, db: Session = Depends(get_db)):
+    gemini_key = get_gemini_key(db)
+    response = await AIService.chat_assistant(request.message, request.history, api_key=gemini_key)
     return {"response": response}
 
 @ai_router.post("/caption")
-async def ai_caption(request: AICaptionRequest, admin: Admin = Depends(get_current_admin)):
-    response = await AIService.generate_caption(request.topic, request.tone)
+async def ai_caption(request: AICaptionRequest, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
+    gemini_key = get_gemini_key(db)
+    response = await AIService.generate_caption(request.topic, request.tone, api_key=gemini_key)
     return {"response": response}
 
 @ai_router.post("/seo")
-async def ai_seo(request: AISeoRequest, admin: Admin = Depends(get_current_admin)):
-    response = await AIService.generate_seo_suggestions(request.content)
+async def ai_seo(request: AISeoRequest, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
+    gemini_key = get_gemini_key(db)
+    response = await AIService.generate_seo_suggestions(request.content, api_key=gemini_key)
     return {"response": response}
 
 @ai_router.post("/blog")
-async def ai_blog(request: AIBlogRequest, admin: Admin = Depends(get_current_admin)):
-    response = await AIService.generate_blog(request.topic, request.keywords)
+async def ai_blog(request: AIBlogRequest, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
+    gemini_key = get_gemini_key(db)
+    response = await AIService.generate_blog(request.topic, request.keywords, api_key=gemini_key)
     return {"response": response}
 
 @ai_router.post("/faq")
-async def ai_faq(request: AIFaqRequest, admin: Admin = Depends(get_current_admin)):
-    response = await AIService.generate_faqs(request.service_name, request.service_description)
+async def ai_faq(request: AIFaqRequest, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
+    gemini_key = get_gemini_key(db)
+    response = await AIService.generate_faqs(request.service_name, request.service_description, api_key=gemini_key)
     return {"response": response}
 
 @ai_router.post("/content-suggest")
-async def ai_content_suggest(request: AIContentRequest, admin: Admin = Depends(get_current_admin)):
-    response = await AIService.suggest_content(request.page_area, request.description)
+async def ai_content_suggest(request: AIContentRequest, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
+    gemini_key = get_gemini_key(db)
+    response = await AIService.suggest_content(request.page_area, request.description, api_key=gemini_key)
     return {"response": response}

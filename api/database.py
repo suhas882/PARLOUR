@@ -5,12 +5,16 @@ from sqlalchemy.orm import sessionmaker
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-if os.getenv("VERCEL") == "1":
+if os.getenv("VERCEL") == "1" and os.getenv("VERCEL_ENV") != "development":
     DB_PATH = "/tmp/parlour.db"
 else:
     DB_PATH = os.path.join(BASE_DIR, "parlour.db")
 
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DB_PATH}")
+
+if os.getenv("VERCEL") == "1" and os.getenv("VERCEL_ENV") != "development" and DATABASE_URL.startswith("sqlite"):
+    print("WARNING: Using SQLite in production Vercel! Database will reset periodically. Set DATABASE_URL for Postgres persistence.")
+
 
 # Adjust connection arguments based on database type (e.g. check if sqlite)
 if DATABASE_URL.startswith("sqlite"):

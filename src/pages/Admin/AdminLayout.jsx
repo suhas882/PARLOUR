@@ -12,12 +12,30 @@ const AdminLayout = () => {
   const [authenticated, setAuthenticated] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      navigate('/admin/login');
-    } else {
-      setAuthenticated(true);
-    }
+    const checkAuth = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        navigate('/admin/login');
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth/me', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          setAuthenticated(true);
+        } else {
+          localStorage.removeItem('token');
+          localStorage.removeItem('admin_user');
+          navigate('/admin/login');
+        }
+      } catch (err) {
+        console.error("Auth check failed:", err);
+        // Fallback for network issues: assume authenticated if token is locally stored
+        setAuthenticated(true);
+      }
+    };
+    checkAuth();
   }, [navigate]);
 
   const handleLogout = () => {

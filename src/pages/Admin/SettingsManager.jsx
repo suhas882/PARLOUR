@@ -15,6 +15,7 @@ const SettingsManager = () => {
   const [reviewsLink, setReviewsLink] = useState('');
   const [metaTitle, setMetaTitle] = useState('');
   const [metaDesc, setMetaDesc] = useState('');
+  const [geminiApiKey, setGeminiApiKey] = useState('');
 
   useEffect(() => {
     if (settings) {
@@ -26,6 +27,7 @@ const SettingsManager = () => {
       setReviewsLink(settings.google_reviews_link || '');
       setMetaTitle(settings.meta_title_general || '');
       setMetaDesc(settings.meta_description_general || '');
+      setGeminiApiKey(settings.gemini_api_key || '');
     }
   }, [settings]);
 
@@ -50,7 +52,8 @@ const SettingsManager = () => {
             google_maps_iframe: mapsIframe,
             google_reviews_link: reviewsLink,
             meta_title_general: metaTitle,
-            meta_description_general: metaDesc
+            meta_description_general: metaDesc,
+            gemini_api_key: geminiApiKey
           }
         })
       });
@@ -143,6 +146,17 @@ const SettingsManager = () => {
               type="url" 
               value={reviewsLink}
               onChange={e => setReviewsLink(e.target.value)}
+              className="w-full bg-white/5 border border-white/10 rounded p-2 text-white outline-none focus:border-[#D4A373]"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-[10px] text-text-muted uppercase block">Gemini API Key (Chatbot & AI Features)</label>
+            <input 
+              type="password" 
+              placeholder="Enter Gemini API Key"
+              value={geminiApiKey}
+              onChange={e => setGeminiApiKey(e.target.value)}
               className="w-full bg-white/5 border border-white/10 rounded p-2 text-white outline-none focus:border-[#D4A373]"
             />
           </div>
