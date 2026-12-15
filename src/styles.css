@@ -1,0 +1,188 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * Keep every @import in this top block, above @theme and the rest of the file.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-gold: var(--gold);
+  --color-botanical: var(--botanical);
+  --color-rose: var(--rose);
+  --color-plum-deep: var(--plum-deep);
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Jost", system-ui, sans-serif;
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: oklch(0.978 0.014 83);
+  --foreground: oklch(0.27 0.025 65);
+  --card: oklch(0.992 0.008 83);
+  --card-foreground: oklch(0.27 0.025 65);
+  --popover: oklch(0.992 0.008 83);
+  --popover-foreground: oklch(0.27 0.025 65);
+  --primary: oklch(0.4 0.045 135);
+  --primary-foreground: oklch(0.982 0.012 83);
+  --secondary: oklch(0.935 0.025 35);
+  --secondary-foreground: oklch(0.35 0.04 45);
+  --muted: oklch(0.945 0.015 80);
+  --muted-foreground: oklch(0.49 0.025 65);
+  --accent: oklch(0.77 0.065 35);
+  --accent-foreground: oklch(0.28 0.03 45);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(0.875 0.022 70);
+  --input: oklch(0.86 0.025 70);
+  --ring: oklch(0.55 0.055 135);
+  --gold: oklch(0.68 0.07 70);
+  --botanical: oklch(0.29 0.04 135);
+  --rose: oklch(0.58 0.075 25);
+  --plum-deep: oklch(0.29 0.04 135);
+  --chart-1: oklch(0.646 0.122 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.089 84.429);
+  --chart-5: oklch(0.769 0.088 70.08);
+  --sidebar: oklch(0.978 0.014 83);
+  --sidebar-foreground: oklch(0.27 0.025 65);
+  --sidebar-primary: oklch(0.4 0.045 135);
+  --sidebar-primary-foreground: oklch(0.982 0.012 83);
+  --sidebar-accent: oklch(0.935 0.025 35);
+  --sidebar-accent-foreground: oklch(0.35 0.04 45);
+  --sidebar-border: oklch(0.875 0.022 70);
+  --sidebar-ring: oklch(0.55 0.055 135);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.2 0.025 90);
+  --foreground: oklch(0.95 0.015 83);
+  --card: oklch(0.24 0.025 90);
+  --card-foreground: oklch(0.95 0.015 83);
+  --popover: oklch(0.24 0.025 90);
+  --popover-foreground: oklch(0.95 0.015 83);
+  --primary: oklch(0.75 0.055 135);
+  --primary-foreground: oklch(0.22 0.025 90);
+  --secondary: oklch(0.3 0.03 35);
+  --secondary-foreground: oklch(0.94 0.02 35);
+  --muted: oklch(0.3 0.02 80);
+  --muted-foreground: oklch(0.72 0.02 75);
+  --accent: oklch(0.65 0.06 35);
+  --accent-foreground: oklch(0.96 0.015 83);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.7 0.05 135);
+  --gold: oklch(0.75 0.07 70);
+  --botanical: oklch(0.16 0.025 135);
+  --rose: oklch(0.72 0.07 25);
+  --plum-deep: oklch(0.16 0.025 135);
+  --chart-1: oklch(0.488 0.143 41.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.165 303.9);
+  --chart-5: oklch(0.645 0.146 16.439);
+  --sidebar: oklch(0.2 0.025 90);
+  --sidebar-foreground: oklch(0.95 0.015 83);
+  --sidebar-primary: oklch(0.75 0.055 135);
+  --sidebar-primary-foreground: oklch(0.22 0.025 90);
+  --sidebar-accent: oklch(0.3 0.03 35);
+  --sidebar-accent-foreground: oklch(0.94 0.02 35);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.7 0.05 135);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  [id] {
+    scroll-margin-top: 6rem;
+  }
+
+  ::selection {
+    background-color: var(--color-secondary);
+    color: var(--color-secondary-foreground);
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
