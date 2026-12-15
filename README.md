@@ -20,11 +20,12 @@ npm test
 
 ## Booking integration
 
-The appointment form posts to the existing same-origin `/api/bookings/` endpoint.
-The preserved Vercel Python API stores the request and forwards its fields to the
-configured Make.com webhook. Optional email is sent as an empty string because
-the current API expects a string. Booking fields are `name`, `phone`, `email`,
-`service`, `date`, `time`, and `notes`.
+On Vercel, the appointment form posts to the same-origin `/api/bookings/`
+endpoint. The GitHub Pages build sends requests to that endpoint on the existing
+Vercel deployment. The Python API stores the request and forwards its fields to
+the configured Make.com webhook. Optional email is sent as an empty string
+because the current API expects a string. Booking fields are `name`, `phone`,
+`email`, `service`, `date`, `time`, and `notes`.
 
 The Google Sheets connection and spreadsheet mapping are managed in Make.com.
 Never commit webhook URLs, integration credentials, or customer data.
@@ -34,3 +35,8 @@ Never commit webhook URLs, integration credentials, or customer data.
 The Vercel static build serves the Vite app from `dist`, preserves the existing
 Python API routes, and rewrites client-side service routes to the app entry.
 Google and Microsoft/Bing Search Console verification files remain in `public`.
+
+GitHub Pages is built and deployed by `.github/workflows/deploy-pages.yml`. Set
+the repository's Pages source to **GitHub Actions** in Settings → Pages. The
+Pages build uses `/PARLOUR/` as its base path and forwards booking requests to
+the existing Vercel API.

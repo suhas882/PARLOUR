@@ -8,9 +8,11 @@ export interface BookingRequest {
   notes: string;
 }
 
+const API_BASE_URL = (import.meta.env["VITE_API_BASE_URL"] ?? "").replace(/\/$/, "");
+
 export async function submitBooking({ email, ...booking }: BookingRequest) {
   try {
-    const response = await fetch("/api/bookings/", {
+    const response = await fetch(`${API_BASE_URL}/api/bookings/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...booking, email: email ?? "" }),
@@ -21,7 +23,7 @@ export async function submitBooking({ email, ...booking }: BookingRequest) {
       return { ok: false as const };
     }
 
-    fetch("/api/analytics/track", {
+    fetch(`${API_BASE_URL}/api/analytics/track`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ event_type: "booking_request" }),
