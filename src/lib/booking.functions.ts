@@ -1,0 +1,37 @@
+export interface BookingRequest {
+  name: string;
+  phone: string;
+  email: string | null;
+  service: string;
+  date: string;
+  time: string;
+  notes: string;
+}
+
+export async function submitBooking({ email, ...booking }: BookingRequest) {
+  try {
+    const response = await fetch("/api/bookings/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...booking, email: email ?? "" }),
+    });
+
+    if (!response.ok) {
+      console.error("Booking backend failed", response.status, await response.text());
+      return { ok: false as const };
+    }
+
+    fetch("/api/analytics/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event_type: "booking_request" }),
+    }).catch((error: unknown) => {
+      console.error("Booking analytics request failed", error);
+    });
+
+    return { ok: true as const };
+  } catch (error) {
+    console.error("Booking backend unreachable", error);
+    return { ok: false as const };
+  }
+}
