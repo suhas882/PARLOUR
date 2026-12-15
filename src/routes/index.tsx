@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/accordion";
 
 const SITE = "https://varshinibeautyparlourchirala.vercel.app";
-const img = (n: string) => `/images/${n}.png`;
+const img = (n: string) => `${import.meta.env.BASE_URL}images/${n}.png`;
 const PHONE = "+919703384758";
 const WHATSAPP =
   "https://wa.me/919703384758?text=Hi%20Varshini%20Beauty%20Parlour!%20I%20would%20like%20to%20book%20an%20appointment.";
@@ -438,7 +438,7 @@ function Services({ onSelectService }: { onSelectService: (service: string) => v
               <p className="mt-3 text-sm leading-6 text-muted-foreground">{service.desc}</p>
               <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5">
                 <a
-                  href={`/services/${getServiceSlug(service.name)}`}
+                  href={`${import.meta.env.BASE_URL}services/${getServiceSlug(service.name)}`}
                   className="text-xs font-medium uppercase tracking-[0.16em] text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
                 >
                   Explore service{" "}

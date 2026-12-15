@@ -16,9 +16,9 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://varshinibeautyparlourchirala.vercel.app/" />
-    <meta property="og:image" content="/images/hero_bridal.png" />
+    <meta property="og:image" content="%BASE_URL%images/hero_bridal.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="/images/hero_bridal.png" />
+    <meta name="twitter:image" content="%BASE_URL%images/hero_bridal.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -26,8 +26,14 @@
       rel="stylesheet"
     />
     <link rel="canonical" href="https://varshinibeautyparlourchirala.vercel.app/" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
     <title>Varshini Beauty Parlour Chirala | Bridal Makeup Artist</title>
+    <script>
+      const redirect = new URLSearchParams(location.search).get("p");
+      if (redirect?.startsWith("/") && !redirect.startsWith("//")) {
+        history.replaceState(null, "", "%BASE_URL%".replace(/\/$/, "") + redirect);
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

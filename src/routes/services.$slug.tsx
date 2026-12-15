@@ -33,13 +33,14 @@ export default function ServicePage() {
 
   if (!service) return <NotFound />;
 
-  const bookingUrl = `/?service=${encodeURIComponent(service.name)}#book`;
+  const homeUrl = import.meta.env.BASE_URL;
+  const bookingUrl = `${homeUrl}?service=${encodeURIComponent(service.name)}#book`;
 
   return (
     <main className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border/70 bg-background/90">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 lg:px-8">
-          <a href="/" aria-label="Varshini Beauty Parlour home" className="min-w-0">
+          <a href={homeUrl} aria-label="Varshini Beauty Parlour home" className="min-w-0">
             <span className="block font-display text-3xl leading-none">Varshini</span>
             <span className="mt-1 block text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
               Beauty Parlour · Chirala
@@ -56,7 +57,10 @@ export default function ServicePage() {
 
       <section className="mx-auto grid min-h-[65svh] max-w-7xl content-center gap-10 px-5 py-20 md:grid-cols-[1.2fr_0.8fr] md:items-center lg:px-8">
         <div>
-          <a href="/#services" className="text-sm text-primary underline underline-offset-4">
+          <a
+            href={`${homeUrl}#services`}
+            className="text-sm text-primary underline underline-offset-4"
+          >
             ← All services
           </a>
           <p className="mt-10 text-[11px] font-medium uppercase tracking-[0.22em] text-primary">
@@ -145,7 +149,7 @@ export default function ServicePage() {
 
       <footer className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between lg:px-8">
         <span>© Varshini Beauty Parlour Chirala</span>
-        <a href="/#contact" className="underline underline-offset-4">
+        <a href={`${homeUrl}#contact`} className="underline underline-offset-4">
           Contact and directions
         </a>
       </footer>
