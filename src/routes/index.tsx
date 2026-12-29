@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { submitBooking } from "@/lib/booking.functions";
 import { getBookingDateMinimum } from "@/lib/booking-date";
+import { SITE_URL, usePageMeta } from "@/lib/page-meta";
 import { getServiceSlug, SERVICES } from "@/lib/services";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,15 +19,19 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-const SITE = "https://varshinibeautyparlourchirala.vercel.app";
-const img = (n: string) => `${import.meta.env.BASE_URL}images/${n}.png`;
+const img = (n: string, width: 480 | 1024 = 1024) =>
+  `${import.meta.env.BASE_URL}images/${n}-${width}.webp`;
+const imgSet = (n: string) => `${img(n, 480)} 480w, ${img(n)} 1024w`;
 const PHONE = "+919703384758";
 const WHATSAPP =
   "https://wa.me/919703384758?text=Hi%20Varshini%20Beauty%20Parlour!%20I%20would%20like%20to%20book%20an%20appointment.";
 const INSTAGRAM = "https://www.instagram.com/ranjitha_chirala_makeup_artist";
 const REVIEWS = "https://share.google/j1UJa43TyOJhqfgnO";
+// From the Google Business Profile, checked 29 Dec 2026. Update these as the listing changes.
+const GOOGLE_RATING = "4.8";
+const GOOGLE_REVIEW_COUNT = 78;
 const MAP_EMBED =
-  "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3840.4079867018317!2d80.1245084!3d15.8285514!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a4b01053f350ec9%3A0xaad61a5b81a5c68f!2sVarshini%20Beauty%20Parlour%2C%20Chirala!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin";
+  "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3840.5!2d80.3525308!3d15.8204319!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a4a4424b0f61639%3A0x4a7a25bf352cede7!2sVarshini%20Beauty%20Parlour!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin";
 
 const GALLERY = [
   {
@@ -89,6 +94,12 @@ function Eyebrow({ children, light = false }: { children: string; light?: boolea
 }
 
 export default function Index() {
+  usePageMeta({
+    title: "Varshini Beauty Parlour Chirala | Bridal Makeup Artist",
+    description:
+      "Natural, radiant bridal makeup, hair styling, skincare and spa in Chirala by professional beautician Ranjitha Majeti.",
+    path: "/",
+  });
   const [search] = useSearchParams();
   const requestedServiceName = search.get("service");
   const [selectedService, setSelectedService] = useState(
@@ -118,14 +129,18 @@ export default function Index() {
           "@context": "https://schema.org",
           "@type": "BeautySalon",
           name: "Varshini Beauty Parlour",
-          url: SITE,
+          url: SITE_URL,
+          image: `${SITE_URL}/images/og_hero.jpg`,
           telephone: PHONE,
           address: {
             "@type": "PostalAddress",
+            streetAddress: "H.no 19-19-6, Mosque Street, Nalla Gandhi Bomma",
             addressLocality: "Chirala",
             addressRegion: "Andhra Pradesh",
+            postalCode: "523155",
             addressCountry: "IN",
           },
+          geo: { "@type": "GeoCoordinates", latitude: 15.8204319, longitude: 80.3525308 },
           openingHoursSpecification: [
             {
               "@type": "OpeningHoursSpecification",
@@ -304,6 +319,17 @@ function Hero() {
             <span className="text-accent">·</span>
             <span>Open daily, 9 AM – 8 PM</span>
           </div>
+          <a
+            href={REVIEWS}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm text-foreground hover:text-primary"
+          >
+            <span aria-hidden="true" className="text-primary">
+              ★
+            </span>
+            {GOOGLE_RATING} on Google · {GOOGLE_REVIEW_COUNT} reviews
+          </a>
         </div>
 
         <div className="relative mx-auto w-full max-w-[31rem] md:mr-0">
@@ -311,7 +337,9 @@ function Hero() {
           <div className="relative overflow-hidden rounded-t-[15rem] rounded-b-[2rem] bg-secondary">
             <img
               src={img("hero_bridal")}
-              alt="South Indian bride styled by Varshini Beauty Parlour"
+              srcSet={imgSet("hero_bridal")}
+              sizes="(min-width: 768px) 31rem, 100vw"
+              alt="South Indian bride in a red silk saree with temple jewellery"
               fetchPriority="high"
               className="aspect-[4/5] h-full w-full object-cover object-[55%_20%]"
             />
@@ -366,7 +394,9 @@ function About() {
         <div className="overflow-hidden rounded-[2rem] rounded-tr-[8rem] bg-secondary">
           <img
             src={img("bridal_saree_look")}
-            alt="Bride styled by Ranjitha Majeti"
+            srcSet={imgSet("bridal_saree_look")}
+            sizes="(min-width: 768px) 28rem, 100vw"
+            alt="Traditional South Indian bridal look"
             loading="lazy"
             className="aspect-[4/5] w-full object-cover"
           />
@@ -374,7 +404,9 @@ function About() {
         <div className="absolute bottom-0 right-0 w-40 overflow-hidden rounded-[1.5rem] border-4 border-background bg-secondary shadow-xl sm:w-48">
           <img
             src={img("hair_braid_flowers")}
-            alt="Fresh flower braid by Varshini Beauty Parlour"
+            srcSet={imgSet("hair_braid_flowers")}
+            sizes="12rem"
+            alt="Bridal braid decorated with fresh flowers"
             loading="lazy"
             className="aspect-square w-full object-cover"
           />
@@ -436,10 +468,10 @@ function Services({ onSelectService }: { onSelectService: (service: string) => v
               <span className="h-2 w-2 rounded-full bg-accent transition-transform group-hover:scale-150" />
               <h3 className="mt-5 font-display text-[1.65rem] leading-tight">{service.name}</h3>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">{service.desc}</p>
-              <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5">
+              <div className="mt-auto flex flex-wrap items-center gap-x-5 pt-3">
                 <a
                   href={`${import.meta.env.BASE_URL}services/${getServiceSlug(service.name)}`}
-                  className="text-xs font-medium uppercase tracking-[0.16em] text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                  className="inline-flex min-h-11 items-center text-xs font-medium uppercase tracking-[0.16em] text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
                 >
                   Explore service{" "}
                   <span aria-hidden="true" className="ml-1">
@@ -449,7 +481,7 @@ function Services({ onSelectService }: { onSelectService: (service: string) => v
                 <a
                   href="#book"
                   onClick={() => onSelectService(service.name)}
-                  className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                  className="inline-flex min-h-11 items-center text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
                 >
                   Enquire
                 </a>
@@ -586,6 +618,12 @@ function Gallery() {
               >
                 <img
                   src={img(image.src)}
+                  srcSet={imgSet(image.src)}
+                  sizes={
+                    activeCategory === "All" && index === 0
+                      ? "(min-width: 768px) 50vw, 100vw"
+                      : "(min-width: 768px) 25vw, 50vw"
+                  }
                   alt={image.alt}
                   loading="lazy"
                   className="aspect-square h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.035] motion-reduce:transition-none"
@@ -673,11 +711,11 @@ function Reviews() {
         <div className="max-w-2xl">
           <Eyebrow>Client experiences</Eyebrow>
           <h2 className="mt-5 font-display text-4xl tracking-tight sm:text-5xl">
-            Hear directly from our clients.
+            Rated {GOOGLE_RATING} out of 5 on Google.
           </h2>
           <p className="mt-4 leading-7 text-muted-foreground">
-            Read genuine client feedback on Google. We don’t publish testimonials or ratings here
-            unless they’re verified.
+            From {GOOGLE_REVIEW_COUNT} client reviews. Read their genuine feedback in full on our
+            Google listing.
           </p>
         </div>
         <Button
@@ -757,7 +795,7 @@ function Booking({
               href={WHATSAPP}
               target="_blank"
               rel="noreferrer"
-              className="mt-3 inline-block text-sm underline decoration-accent underline-offset-4"
+              className="mt-1 inline-flex min-h-11 items-center text-sm underline decoration-accent underline-offset-4"
             >
               Message on WhatsApp ↗
             </a>
@@ -787,17 +825,21 @@ function Booking({
             onSubmit={onSubmit}
             className="grid gap-5 rounded-[2rem] border border-border/80 bg-card p-6 shadow-[0_30px_70px_-45px_var(--foreground)] sm:grid-cols-2 sm:p-9"
           >
-            <Field label="Full name *">
+            <Field id="booking-name" label="Full name *">
               <Input
+                id="booking-name"
                 name="name"
+                autoComplete="name"
                 required
                 maxLength={100}
                 className="h-11 rounded-xl bg-background"
               />
             </Field>
-            <Field label="Phone number *">
+            <Field id="booking-phone" label="Phone number *">
               <Input
+                id="booking-phone"
                 name="phone"
+                autoComplete="tel"
                 type="tel"
                 required
                 minLength={7}
@@ -805,16 +847,19 @@ function Booking({
                 className="h-11 rounded-xl bg-background"
               />
             </Field>
-            <Field label="Email" className="sm:col-span-2">
+            <Field id="booking-email" label="Email" className="sm:col-span-2">
               <Input
+                id="booking-email"
                 name="email"
+                autoComplete="email"
                 type="email"
                 maxLength={255}
                 className="h-11 rounded-xl bg-background"
               />
             </Field>
-            <Field label="Service *" className="sm:col-span-2">
+            <Field id="booking-service" label="Service *" className="sm:col-span-2">
               <select
+                id="booking-service"
                 name="service"
                 required
                 value={selectedService}
@@ -829,8 +874,9 @@ function Booking({
                 ))}
               </select>
             </Field>
-            <Field label="Preferred date *">
+            <Field id="booking-date" label="Preferred date *">
               <Input
+                id="booking-date"
                 name="date"
                 type="date"
                 required
@@ -838,11 +884,18 @@ function Booking({
                 className="h-11 rounded-xl bg-background"
               />
             </Field>
-            <Field label="Preferred time *">
-              <Input name="time" type="time" required className="h-11 rounded-xl bg-background" />
+            <Field id="booking-time" label="Preferred time *">
+              <Input
+                id="booking-time"
+                name="time"
+                type="time"
+                required
+                className="h-11 rounded-xl bg-background"
+              />
             </Field>
-            <Field label="Anything we should know?" className="sm:col-span-2">
+            <Field id="booking-notes" label="Anything we should know?" className="sm:col-span-2">
               <Textarea
+                id="booking-notes"
                 name="notes"
                 rows={3}
                 maxLength={1000}
@@ -869,17 +922,21 @@ function Booking({
 }
 
 function Field({
+  id,
   label,
   children,
   className = "",
 }: {
+  id: string;
   label: string;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <div className={`grid gap-2 ${className}`}>
-      <Label className="text-xs font-medium text-muted-foreground">{label}</Label>
+      <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+        {label}
+      </Label>
       {children}
     </div>
   );
@@ -927,7 +984,7 @@ function Contact() {
           <Eyebrow light>Visit Varshini</Eyebrow>
           <p className="mt-5 font-display text-4xl sm:text-5xl">Your chair is waiting.</p>
           <p className="mt-6 text-primary-foreground/75">
-            Chirala Main Road, Andhra Pradesh, India
+            H.no 19-19-6, Mosque Street, Nalla Gandhi Bomma, Chirala, Andhra Pradesh 523155
           </p>
           <p className="mt-2 text-primary-foreground/75">Monday – Sunday · 9:00 AM – 8:00 PM</p>
           <div className="mt-8 flex flex-wrap gap-3 text-sm">
@@ -966,7 +1023,7 @@ function Contact() {
             href="https://maps.google.com/?q=Varshini+Beauty+Parlour+Chirala"
             target="_blank"
             rel="noreferrer"
-            className="mt-7 w-fit text-sm underline decoration-primary-foreground/40 underline-offset-4"
+            className="mt-4 inline-flex min-h-11 w-fit items-center text-sm underline decoration-primary-foreground/40 underline-offset-4"
           >
             Get directions →
           </a>

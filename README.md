@@ -27,8 +27,16 @@ the configured Make.com webhook. Optional email is sent as an empty string
 because the current API expects a string. Booking fields are `name`, `phone`,
 `email`, `service`, `date`, `time`, and `notes`.
 
+Set the `MAKE_WEBHOOK_URL` environment variable in Vercel to the Make.com webhook
+address. Without it, bookings are stored but do not reach Google Sheets.
+
 The Google Sheets connection and spreadsheet mapping are managed in Make.com.
 Never commit webhook URLs, integration credentials, or customer data.
+
+## API
+
+The API has no admin login. It accepts booking requests and serves public content, but never returns
+bookings; manage those in Google Sheets. Run its tests with `python -m unittest discover -s tests`.
 
 ## Deployment
 
