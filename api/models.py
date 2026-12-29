@@ -3,14 +3,6 @@ from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, LargeBi
 from sqlalchemy.orm import relationship
 from .database import Base
 
-class Admin(Base):
-    __tablename__ = "admins"
-    id = Column(Integer, primary_key=True, index=True)
-    username = Column(String, unique=True, index=True, nullable=False)
-    hashed_password = Column(String, nullable=False)
-    reset_otp = Column(String, nullable=True)
-    otp_expiry = Column(DateTime, nullable=True)
-
 class Booking(Base):
     __tablename__ = "bookings"
     id = Column(Integer, primary_key=True, index=True)

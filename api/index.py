@@ -1,9 +1,7 @@
-import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base, SessionLocal
-from .models import Admin, Settings
-from .auth import router as auth_router, get_password_hash
+from .models import Settings
 from .routers import (
     bookings_router, services_router, testimonials_router,
     blogs_router, media_router, instagram_router, analytics_router,
@@ -47,7 +45,6 @@ app.add_middleware(
 )
 
 # Mount all API routers
-app.include_router(auth_router)
 app.include_router(bookings_router, prefix="/api")
 app.include_router(services_router, prefix="/api")
 app.include_router(testimonials_router, prefix="/api")
@@ -62,21 +59,7 @@ app.include_router(ai_router, prefix="/api")
 def startup_db_seeding():
     db = SessionLocal()
     try:
-        # 1. Seed Admin account if none exists
-        admin = db.query(Admin).first()
-        if not admin:
-            username = os.getenv("ADMIN_USERNAME", "admin")
-            password = os.getenv("ADMIN_PASSWORD", "Varshini@2026")
-            hashed = get_password_hash(password)
-            default_admin = Admin(
-                username=username,
-                hashed_password=hashed
-            )
-            db.add(default_admin)
-            db.commit()
-            print(f"SEEDING: Default admin user created. Username: {username}, Password: {password}")
-        
-        # 2. Seed Default Settings if none exists
+        # 1. Seed Default Settings if none exists
         admin_email = db.query(Settings).filter(Settings.key == "admin_email").first()
         if not admin_email:
             defaults = {
@@ -84,7 +67,7 @@ def startup_db_seeding():
                 "whatsapp_phone": "919703384758",
                 "contact_phone": "+919703384758",
                 "business_hours": "Mon - Sun: 9:00 AM - 8:00 PM",
-                "google_maps_iframe": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3840.4079867018317!2d80.1245084!3d15.8285514!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a4b01053f350ec9%3A0xaad61a5b81a5c68f!2sVarshini%20Beauty%20Parlour%2C%20Chirala!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin",
+                "google_maps_iframe": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3840.5!2d80.3525308!3d15.8204319!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a4a4424b0f61639%3A0x4a7a25bf352cede7!2sVarshini%20Beauty%20Parlour!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin",
                 "google_reviews_link": "https://share.google/j1UJa43TyOJhqfgnO",
                 "meta_title_general": "VARSHINI BEAUTY PARLOUR CHIRALA | Professional Luxury Salon & Bridal Artistry",
                 "meta_description_general": "Experience world-class bridal makeup, hair styling, skin care, and luxury spa packages by Ranjitha Majeti, the premier makeup artist in Chirala. Request an appointment today.",
@@ -96,7 +79,7 @@ def startup_db_seeding():
             db.commit()
             print("SEEDING: Default configurations seeded into the Settings table.")
 
-        # 3. Seed Default Services if none exists
+        # 2. Seed Default Services if none exists
         from .models import Service
         import json
         services_count = db.query(Service).count()

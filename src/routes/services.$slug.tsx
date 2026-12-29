@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,6 +7,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import NotFound from "@/components/NotFound";
+import { usePageMeta } from "@/lib/page-meta";
 import { getServiceSlug, SERVICES } from "@/lib/services";
 
 const PHONE = "+919703384758";
@@ -17,21 +17,18 @@ const WHATSAPP =
 export default function ServicePage() {
   const { slug } = useParams();
   const service = SERVICES.find((item) => getServiceSlug(item.name) === slug);
-  useEffect(() => {
-    if (!service) return;
-
-    document.title = `${service.name} | Varshini Beauty Parlour Chirala`;
-    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (description) {
-      description.content = `${service.desc} by Varshini Beauty Parlour in Chirala. Enquire for personal availability and appointment details.`;
-    }
-
-    return () => {
-      document.title = "Varshini Beauty Parlour Chirala | Bridal Makeup Artist";
-    };
-  }, [service]);
 
   if (!service) return <NotFound />;
+
+  return <ServiceDetails service={service} />;
+}
+
+function ServiceDetails({ service }: { service: (typeof SERVICES)[number] }) {
+  usePageMeta({
+    title: `${service.name} | Varshini Beauty Parlour Chirala`,
+    description: `${service.desc} Enquire with Varshini Beauty Parlour in Chirala for availability and appointments.`,
+    path: `/services/${getServiceSlug(service.name)}`,
+  });
 
   const homeUrl = import.meta.env.BASE_URL;
   const bookingUrl = `${homeUrl}?service=${encodeURIComponent(service.name)}#book`;

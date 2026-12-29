@@ -1,25 +1,19 @@
-import io
 import os
 import json
-import datetime
 import smtplib
-import random
 import hashlib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status, Response
-from fastapi.responses import StreamingResponse
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
-from sqlalchemy import func
-from pydantic import BaseModel, EmailStr
-from PIL import Image
+from pydantic import BaseModel
 
 from .database import get_db
 from .models import (
-    Booking, Service, Testimonial, Blog, Media, InstagramReel, AnalyticsEvent, Settings, Admin
+    Booking, Service, Testimonial, Blog, Media, InstagramReel, AnalyticsEvent, Settings
 )
-from .auth import get_current_admin, send_otp_email
 from .ai_service import AIService
 
 # Base Pydantic Schemas
@@ -32,75 +26,16 @@ class BookingCreate(BaseModel):
     time: str
     notes: Optional[str] = None
 
-class BookingStatusUpdate(BaseModel):
-    status: str # confirmed, cancelled, pending
-
-class ServiceCreate(BaseModel):
-    slug: str
-    name: str
-    icon: Optional[str] = None
-    short_desc: Optional[str] = None
-    long_desc: Optional[str] = None
-    list_items: List[str]
-    price: Optional[str] = None
-    image_url: Optional[str] = None
-
-class TestimonialCreate(BaseModel):
-    quote: str
-    author: str
-    role: Optional[str] = None
-    is_featured: Optional[bool] = False
-
-class BlogCreate(BaseModel):
-    title: str
-    content: str
-    author: Optional[str] = "Ranjitha Majeti"
-    image_url: Optional[str] = None
-    meta_title: Optional[str] = None
-    meta_desc: Optional[str] = None
-    keywords: Optional[str] = None
-    status: Optional[str] = "published"
-    scheduled_publish_time: Optional[str] = None
-
-class CustomReelCreate(BaseModel):
-    url: str
-    thumbnail_url: Optional[str] = None
-    caption: Optional[str] = None
-    publish_date: Optional[str] = None
-    is_pinned: Optional[bool] = False
-
 class AnalyticsEventCreate(BaseModel):
     event_type: str
     path: Optional[str] = None
     source: Optional[str] = None
     referrer: Optional[str] = None
 
-class SettingsUpdate(BaseModel):
-    settings: dict # key-value dictionary of settings to update
-
 # AI Schemas
 class AIChatRequest(BaseModel):
     message: str
     history: Optional[List[dict]] = None
-
-class AICaptionRequest(BaseModel):
-    topic: str
-    tone: Optional[str] = "luxury"
-
-class AISeoRequest(BaseModel):
-    content: str
-
-class AIBlogRequest(BaseModel):
-    topic: str
-    keywords: Optional[str] = ""
-
-class AIFaqRequest(BaseModel):
-    service_name: str
-    service_description: str
-
-class AIContentRequest(BaseModel):
-    page_area: str
-    description: str
 
 # Create Sub-Routers
 bookings_router = APIRouter(prefix="/bookings", tags=["bookings"])
@@ -167,7 +102,7 @@ def send_booking_email(booking: Booking, admin_email: str):
                         </tr>
                     </table>
                     <div style="margin-top: 30px; text-align: center;">
-                        <p style="font-size: 0.9rem; color: #a1a1aa;">Manage your bookings on the Admin Dashboard panel.</p>
+                        <p style="font-size: 0.9rem; color: #a1a1aa;">Contact the client to confirm this booking.</p>
                     </div>
                 </div>
             </body>
@@ -258,22 +193,31 @@ def send_customer_booking_email(booking: Booking):
     except Exception as e:
         print(f"Error sending customer booking email: {e}")
 
-def process_and_compress_image(file_bytes: bytes, max_size=(1200, 1200), quality=75) -> bytes:
+def forward_to_make(booking: Booking):
+    """Send the booking to Make.com, which adds it to Google Sheets."""
+    # Keep this address out of the repository: anyone who has it can submit fake bookings.
+    webhook_url = os.getenv("MAKE_WEBHOOK_URL", "").strip()
+    if not webhook_url:
+        print(f"ERROR: MAKE_WEBHOOK_URL is not set. Booking {booking.id} was not sent to Make.com.")
+        return
+
+    payload = {
+        "name": booking.name,
+        "phone": booking.phone,
+        "email": booking.email or "",
+        "service": booking.service,
+        "date": booking.date,
+        "time": booking.time,
+        "message": booking.notes or ""
+    }
     try:
-        img = Image.open(io.BytesIO(file_bytes))
-        # Keep transparency channel if present, else convert to standard RGB
-        if img.mode in ('RGBA', 'LA') or (img.mode == 'P' and 'transparency' in img.info):
-            pass
-        else:
-            img = img.convert('RGB')
-        # Resize maintaining aspect ratio
-        img.thumbnail(max_size, Image.Resampling.LANCZOS)
-        out_buf = io.BytesIO()
-        img.save(out_buf, format='WEBP', quality=quality)
-        return out_buf.getvalue()
+        with httpx.Client(timeout=5.0) as client:
+            response = client.post(webhook_url, data=payload)
+        if response.is_error:
+            print(f"ERROR: Make.com returned {response.status_code} for booking {booking.id}.")
     except Exception as e:
-        print(f"Error compressing image: {e}")
-        return file_bytes # Fallback to raw file bytes if processing fails
+        # Log only the error type, because the message can contain the webhook address.
+        print(f"ERROR: Could not send booking {booking.id} to Make.com: {type(e).__name__}")
 
 # ----------------- Bookings Endpoints -----------------
 @bookings_router.post("/")
@@ -300,47 +244,9 @@ def create_booking(request: BookingCreate, db: Session = Depends(get_db)):
     send_booking_email(booking, admin_email)
     send_customer_booking_email(booking)
     
-    # Trigger Make.com webhook (to sync with Google Sheets)
-    try:
-        import httpx
-        webhook_url = "https://hook.eu1.make.com/vsws8u75gg2c3345kpa3mipmmzl6y8ot"
-        webhook_payload = {
-            "name": booking.name,
-            "phone": booking.phone,
-            "email": booking.email or "",
-            "service": booking.service,
-            "date": booking.date,
-            "time": booking.time,
-            "message": booking.notes or ""
-        }
-        with httpx.Client(timeout=5.0) as client:
-            client.post(webhook_url, data=webhook_payload)
-    except Exception as e:
-        print(f"Error triggering Make.com webhook: {e}")
+    forward_to_make(booking)
 
     return {"status": "success", "booking_id": booking.id, "message": "Appointment request submitted successfully."}
-
-@bookings_router.get("/")
-def get_bookings(admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    return db.query(Booking).order_by(Booking.date.desc(), Booking.time.desc()).all()
-
-@bookings_router.put("/{booking_id}/status")
-def update_booking_status(booking_id: int, request: BookingStatusUpdate, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    booking = db.query(Booking).filter(Booking.id == booking_id).first()
-    if not booking:
-        raise HTTPException(status_code=404, detail="Booking not found")
-    booking.status = request.status
-    db.commit()
-    return {"status": "success", "message": f"Booking status updated to {request.status}."}
-
-@bookings_router.delete("/{booking_id}")
-def delete_booking(booking_id: int, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    booking = db.query(Booking).filter(Booking.id == booking_id).first()
-    if not booking:
-        raise HTTPException(status_code=404, detail="Booking not found")
-    db.delete(booking)
-    db.commit()
-    return {"status": "success", "message": "Booking deleted successfully."}
 
 # ----------------- Services Endpoints -----------------
 @services_router.get("/")
@@ -386,55 +292,6 @@ def get_service(slug_or_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Service not found")
     return service
 
-@services_router.post("/")
-def create_service(request: ServiceCreate, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    # Check duplicate slug
-    existing = db.query(Service).filter(Service.slug == request.slug).first()
-    if existing:
-        raise HTTPException(status_code=400, detail="Service with this slug already exists.")
-
-    service = Service(
-        slug=request.slug,
-        name=request.name,
-        icon=request.icon,
-        short_desc=request.short_desc,
-        long_desc=request.long_desc,
-        list_items=json.dumps(request.list_items),
-        price=request.price,
-        image_url=request.image_url
-    )
-    db.add(service)
-    db.commit()
-    db.refresh(service)
-    return service
-
-@services_router.put("/{service_id}")
-def update_service(service_id: int, request: ServiceCreate, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    service = db.query(Service).filter(Service.id == service_id).first()
-    if not service:
-        raise HTTPException(status_code=404, detail="Service not found")
-    
-    service.slug = request.slug
-    service.name = request.name
-    service.icon = request.icon
-    service.short_desc = request.short_desc
-    service.long_desc = request.long_desc
-    service.list_items = json.dumps(request.list_items)
-    service.price = request.price
-    service.image_url = request.image_url
-    
-    db.commit()
-    return service
-
-@services_router.delete("/{service_id}")
-def delete_service(service_id: int, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    service = db.query(Service).filter(Service.id == service_id).first()
-    if not service:
-        raise HTTPException(status_code=404, detail="Service not found")
-    db.delete(service)
-    db.commit()
-    return {"status": "success", "message": "Service deleted successfully."}
-
 # ----------------- Testimonials Endpoints -----------------
 @testimonials_router.get("/")
 def get_testimonials(db: Session = Depends(get_db)):
@@ -458,42 +315,6 @@ def get_testimonials(db: Session = Depends(get_db)):
         testimonials = db.query(Testimonial).all()
     return testimonials
 
-@testimonials_router.post("/")
-def create_testimonial(request: TestimonialCreate, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    testi = Testimonial(
-        quote=request.quote,
-        author=request.author,
-        role=request.role,
-        is_featured=request.is_featured
-    )
-    db.add(testi)
-    db.commit()
-    db.refresh(testi)
-    return testi
-
-@testimonials_router.put("/{id}")
-def update_testimonial(id: int, request: TestimonialCreate, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    testi = db.query(Testimonial).filter(Testimonial.id == id).first()
-    if not testi:
-        raise HTTPException(status_code=404, detail="Testimonial not found")
-    
-    testi.quote = request.quote
-    testi.author = request.author
-    testi.role = request.role
-    testi.is_featured = request.is_featured
-    
-    db.commit()
-    return testi
-
-@testimonials_router.delete("/{id}")
-def delete_testimonial(id: int, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    testi = db.query(Testimonial).filter(Testimonial.id == id).first()
-    if not testi:
-        raise HTTPException(status_code=404, detail="Testimonial not found")
-    db.delete(testi)
-    db.commit()
-    return {"status": "success", "message": "Testimonial deleted successfully."}
-
 # ----------------- Blogs Endpoints -----------------
 @blogs_router.get("/")
 def get_blogs(db: Session = Depends(get_db)):
@@ -507,105 +328,7 @@ def get_blog_detail(slug: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Blog article not found")
     return blog
 
-@blogs_router.post("/")
-def create_blog(request: BlogCreate, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    slug = request.title.lower().replace(" ", "-").replace("?", "").replace("&", "and")
-    # check slug duplicate
-    exists = db.query(Blog).filter(Blog.slug == slug).first()
-    if exists:
-        slug = f"{slug}-{random.randint(100, 999)}"
-
-    blog = Blog(
-        slug=slug,
-        title=request.title,
-        content=request.content,
-        author=request.author,
-        image_url=request.image_url,
-        meta_title=request.meta_title or request.title,
-        meta_desc=request.meta_desc,
-        keywords=request.keywords,
-        status=request.status,
-    )
-    db.add(blog)
-    db.commit()
-    db.refresh(blog)
-    return blog
-
-@blogs_router.put("/{blog_id}")
-def update_blog(blog_id: int, request: BlogCreate, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    blog = db.query(Blog).filter(Blog.id == blog_id).first()
-    if not blog:
-        raise HTTPException(status_code=404, detail="Blog not found")
-    
-    blog.title = request.title
-    blog.content = request.content
-    blog.author = request.author
-    blog.image_url = request.image_url
-    blog.meta_title = request.meta_title or request.title
-    blog.meta_desc = request.meta_desc
-    blog.keywords = request.keywords
-    blog.status = request.status
-    
-    db.commit()
-    return blog
-
-@blogs_router.delete("/{blog_id}")
-def delete_blog(blog_id: int, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    blog = db.query(Blog).filter(Blog.id == blog_id).first()
-    if not blog:
-        raise HTTPException(status_code=404, detail="Blog not found")
-    db.delete(blog)
-    db.commit()
-    return {"status": "success", "message": "Blog deleted successfully."}
-
 # ----------------- Media/Gallery Endpoints -----------------
-@media_router.post("/upload")
-async def upload_media(
-    file: UploadFile = File(...),
-    section: str = Form("gallery"),
-    admin: Admin = Depends(get_current_admin),
-    db: Session = Depends(get_db)
-):
-    # Accept only common formats
-    if not file.content_type.startswith("image/") and not file.content_type.startswith("video/"):
-        raise HTTPException(status_code=400, detail="Only image or video files are allowed.")
-
-    file_bytes = await file.read()
-    
-    # Defaults
-    compressed_bytes = file_bytes
-    thumbnail_bytes = None
-    
-    # Process images (compress, convert to WebP, extract thumbnail)
-    if file.content_type.startswith("image/"):
-        compressed_bytes = process_and_compress_image(file_bytes, max_size=(1200, 1200), quality=75)
-        thumbnail_bytes = process_and_compress_image(file_bytes, max_size=(200, 200), quality=60)
-        mime_type = "image/webp"
-    else:
-        mime_type = file.content_type # videos
-
-    filename = file.filename.rsplit(".", 1)[0] + ".webp" if file.content_type.startswith("image/") else file.filename
-    
-    media = Media(
-        filename=filename,
-        mime_type=mime_type,
-        file_size=len(compressed_bytes),
-        data=compressed_bytes,
-        thumbnail_data=thumbnail_bytes,
-        section=section
-    )
-    db.add(media)
-    db.commit()
-    db.refresh(media)
-    
-    return {
-        "status": "success",
-        "media_id": media.id,
-        "filename": media.filename,
-        "image_url": f"/api/media/file/{media.id}",
-        "thumbnail_url": f"/api/media/thumbnail/{media.id}" if thumbnail_bytes else None
-    }
-
 @media_router.get("/file/{media_id}")
 def serve_media_file(media_id: int, db: Session = Depends(get_db)):
     media = db.query(Media).filter(Media.id == media_id).first()
@@ -660,15 +383,6 @@ def list_media(section: Optional[str] = None, db: Session = Depends(get_db)):
         for m in media_list
     ]
 
-@media_router.delete("/{media_id}")
-def delete_media(media_id: int, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    media = db.query(Media).filter(Media.id == media_id).first()
-    if not media:
-        raise HTTPException(status_code=404, detail="Media not found")
-    db.delete(media)
-    db.commit()
-    return {"status": "success", "message": "Media item deleted successfully."}
-
 # ----------------- Instagram Endpoints -----------------
 DEFAULT_THUMBNAILS = [
     "/images/hero_bridal.png",
@@ -713,54 +427,6 @@ def get_reels(db: Session = Depends(get_db)):
         reels = db.query(InstagramReel).filter(InstagramReel.is_visible == True).order_by(InstagramReel.is_pinned.desc(), InstagramReel.created_at.desc()).all()
     return reels
 
-@instagram_router.post("/custom-reel")
-def add_custom_reel(request: CustomReelCreate, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    # Basic URL cleaning
-    url = request.url.split("?")[0]
-    # Check if duplicate url
-    existing = db.query(InstagramReel).filter(InstagramReel.url == url).first()
-    if existing:
-        raise HTTPException(status_code=400, detail="Reel already added to website.")
-
-    reel = InstagramReel(
-        url=url,
-        caption=request.caption or "Stunning makeover by Ranjitha Majeti",
-        publish_date=request.publish_date or datetime.date.today().strftime("%Y-%m-%d"),
-        thumbnail_url=request.thumbnail_url or get_default_thumbnail(url),
-        is_pinned=request.is_pinned
-    )
-    db.add(reel)
-    db.commit()
-    db.refresh(reel)
-    return reel
-
-@instagram_router.put("/{reel_id}/toggle-visibility")
-def toggle_reel_visibility(reel_id: int, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    reel = db.query(InstagramReel).filter(InstagramReel.id == reel_id).first()
-    if not reel:
-        raise HTTPException(status_code=404, detail="Reel not found")
-    reel.is_visible = not reel.is_visible
-    db.commit()
-    return {"status": "success", "message": f"Reel visibility set to {reel.is_visible}."}
-
-@instagram_router.put("/{reel_id}/pin")
-def pin_reel(reel_id: int, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    reel = db.query(InstagramReel).filter(InstagramReel.id == reel_id).first()
-    if not reel:
-        raise HTTPException(status_code=404, detail="Reel not found")
-    reel.is_pinned = not reel.is_pinned
-    db.commit()
-    return {"status": "success", "message": f"Reel pinned state set to {reel.is_pinned}."}
-
-@instagram_router.delete("/{reel_id}")
-def delete_reel(reel_id: int, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    reel = db.query(InstagramReel).filter(InstagramReel.id == reel_id).first()
-    if not reel:
-        raise HTTPException(status_code=404, detail="Reel not found")
-    db.delete(reel)
-    db.commit()
-    return {"status": "success", "message": "Reel removed from website."}
-
 # ----------------- Analytics Endpoints -----------------
 @analytics_router.post("/track")
 def track_event(request: AnalyticsEventCreate, db: Session = Depends(get_db)):
@@ -774,53 +440,18 @@ def track_event(request: AnalyticsEventCreate, db: Session = Depends(get_db)):
     db.commit()
     return {"status": "success"}
 
-@analytics_router.get("/dashboard")
-def get_dashboard_analytics(admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    # Quick aggregate metrics
-    total_bookings = db.query(func.count(Booking.id)).scalar()
-    pending_bookings = db.query(func.count(Booking.id)).filter(Booking.status == "pending").scalar()
-    completed_bookings = db.query(func.count(Booking.id)).filter(Booking.status == "confirmed").scalar()
-    
-    total_views = db.query(func.count(AnalyticsEvent.id)).filter(AnalyticsEvent.event_type == "page_view").scalar() or 0
-    ig_clicks = db.query(func.count(AnalyticsEvent.id)).filter(AnalyticsEvent.event_type == "instagram_click").scalar() or 0
-    google_clicks = db.query(func.count(AnalyticsEvent.id)).filter(AnalyticsEvent.event_type == "google_click").scalar() or 0
-    call_clicks = db.query(func.count(AnalyticsEvent.id)).filter(AnalyticsEvent.event_type == "call_click").scalar() or 0
-    chat_queries = db.query(func.count(AnalyticsEvent.id)).filter(AnalyticsEvent.event_type == "chat_query").scalar() or 0
-    
-    # Popular services ranking
-    popular_services = db.query(
-        Booking.service, func.count(Booking.id).label("count")
-    ).group_by(Booking.service).order_by(func.count(Booking.id).desc()).all()
-    
-    # Traffic sources
-    traffic_sources = db.query(
-        AnalyticsEvent.source, func.count(AnalyticsEvent.id).label("count")
-    ).filter(AnalyticsEvent.event_type == "page_view").group_by(AnalyticsEvent.source).order_by(func.count(AnalyticsEvent.id).desc()).all()
-    
-    # Monthly Bookings (simple list mock or real extraction)
-    # We will query bookings count grouped by date for the last 30 days
-    thirty_days_ago = datetime.datetime.utcnow() - datetime.timedelta(days=30)
-    monthly_data = db.query(
-        Booking.date, func.count(Booking.id).label("count")
-    ).filter(Booking.created_at >= thirty_days_ago).group_by(Booking.date).all()
-
-    return {
-        "summary": {
-            "total_bookings": total_bookings,
-            "pending_bookings": pending_bookings,
-            "completed_bookings": completed_bookings,
-            "page_views": total_views,
-            "instagram_clicks": ig_clicks,
-            "google_clicks": google_clicks,
-            "call_clicks": call_clicks,
-            "chat_queries": chat_queries
-        },
-        "popular_services": [{"service": p[0], "count": p[1]} for p in popular_services],
-        "traffic_sources": [{"source": t[0] or "direct", "count": t[1]} for t in traffic_sources],
-        "monthly_bookings": [{"date": m[0], "count": m[1]} for m in monthly_data]
-    }
-
 # ----------------- Settings Endpoints -----------------
+# The only settings returned publicly. Others, such as admin_email and gemini_api_key, stay private.
+PUBLIC_SETTINGS = {
+    "whatsapp_phone",
+    "contact_phone",
+    "business_hours",
+    "google_maps_iframe",
+    "google_reviews_link",
+    "meta_title_general",
+    "meta_description_general",
+}
+
 @settings_router.get("/")
 def get_settings(db: Session = Depends(get_db)):
     settings_list = db.query(Settings).all()
@@ -832,7 +463,7 @@ def get_settings(db: Session = Depends(get_db)):
         "whatsapp_phone": "919703384758",
         "contact_phone": "+919703384758",
         "business_hours": "Mon - Sun: 9:00 AM - 8:00 PM",
-        "google_maps_iframe": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3840.4079867018317!2d80.1245084!3d15.8285514!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a4b01053f350ec9%3A0xaad61a5b81a5c68f!2sVarshini%20Beauty%20Parlour%2C%20Chirala!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin",
+        "google_maps_iframe": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3840.5!2d80.3525308!3d15.8204319!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a4a4424b0f61639%3A0x4a7a25bf352cede7!2sVarshini%20Beauty%20Parlour!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin",
         "google_reviews_link": "https://share.google/j1UJa43TyOJhqfgnO",
         "meta_title_general": "VARSHINI BEAUTY PARLOUR CHIRALA | Professional Luxury Salon & Bridal Artistry",
         "meta_description_general": "Experience world-class bridal makeup, hair styling, skin care, and luxury spa packages by Ranjitha Majeti, the premier makeup artist in Chirala. Request an appointment today.",
@@ -847,20 +478,8 @@ def get_settings(db: Session = Depends(get_db)):
     
     if len(settings_dict.keys()) > len(settings_list):
         db.commit()
-        
-    return settings_dict
 
-@settings_router.put("/")
-def update_settings(request: SettingsUpdate, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    for key, value in request.settings.items():
-        setting = db.query(Settings).filter(Settings.key == key).first()
-        if setting:
-            setting.value = str(value)
-        else:
-            setting = Settings(key=key, value=str(value))
-            db.add(setting)
-    db.commit()
-    return {"status": "success", "message": "Settings updated successfully."}
+    return {k: v for k, v in settings_dict.items() if k in PUBLIC_SETTINGS}
 
 # Helper to get gemini api key from env or db
 def get_gemini_key(db: Session) -> Optional[str]:
@@ -876,34 +495,4 @@ def get_gemini_key(db: Session) -> Optional[str]:
 async def ai_chat(request: AIChatRequest, db: Session = Depends(get_db)):
     gemini_key = get_gemini_key(db)
     response = await AIService.chat_assistant(request.message, request.history, api_key=gemini_key)
-    return {"response": response}
-
-@ai_router.post("/caption")
-async def ai_caption(request: AICaptionRequest, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    gemini_key = get_gemini_key(db)
-    response = await AIService.generate_caption(request.topic, request.tone, api_key=gemini_key)
-    return {"response": response}
-
-@ai_router.post("/seo")
-async def ai_seo(request: AISeoRequest, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    gemini_key = get_gemini_key(db)
-    response = await AIService.generate_seo_suggestions(request.content, api_key=gemini_key)
-    return {"response": response}
-
-@ai_router.post("/blog")
-async def ai_blog(request: AIBlogRequest, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    gemini_key = get_gemini_key(db)
-    response = await AIService.generate_blog(request.topic, request.keywords, api_key=gemini_key)
-    return {"response": response}
-
-@ai_router.post("/faq")
-async def ai_faq(request: AIFaqRequest, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    gemini_key = get_gemini_key(db)
-    response = await AIService.generate_faqs(request.service_name, request.service_description, api_key=gemini_key)
-    return {"response": response}
-
-@ai_router.post("/content-suggest")
-async def ai_content_suggest(request: AIContentRequest, admin: Admin = Depends(get_current_admin), db: Session = Depends(get_db)):
-    gemini_key = get_gemini_key(db)
-    response = await AIService.suggest_content(request.page_area, request.description, api_key=gemini_key)
     return {"response": response}
