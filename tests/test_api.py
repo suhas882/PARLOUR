@@ -1,3 +1,5 @@
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -68,6 +70,27 @@ class ApiTest(unittest.TestCase):
             with mock.patch.dict(os.environ, {"MAKE_WEBHOOK_URL": "https://webhook.invalid/test"}):
                 response = self.client.post("/api/bookings/", json=BOOKING)
         self.assertEqual(response.status_code, 200)
+
+    def test_errors_do_not_reveal_details(self):
+        client = TestClient(app, raise_server_exceptions=False)
+        failure = RuntimeError("private detail")
+        with (
+            mock.patch("api.routers.send_booking_email", side_effect=failure),
+            contextlib.redirect_stderr(io.StringIO()) as log,
+        ):
+            response = client.post("/api/bookings/", json=BOOKING)
+        self.assertIn("private detail", log.getvalue())
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(list(response.json()), ["detail"])
+        self.assertNotIn("private detail", response.text)
+
+        with (
+            mock.patch.dict(os.environ, {"GEMINI_API_KEY": "secret-key"}),
+            mock.patch.object(httpx.AsyncClient, "post", side_effect=RuntimeError("secret-key")),
+        ):
+            response = client.post("/api/ai/chat", json={"message": "hi"})
+        self.assertEqual(response.status_code, 500)
+        self.assertNotIn("secret-key", response.text)
 
     def test_bookings_cannot_be_read_or_changed(self):
         self.assertEqual(self.client.get("/api/bookings/").status_code, 405)

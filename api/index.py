@@ -1,3 +1,4 @@
+import traceback
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base, SessionLocal
@@ -24,14 +25,11 @@ from fastapi import Request
 
 @app.exception_handler(Exception)
 def global_exception_handler(request: Request, exc: Exception):
-    import traceback
+    # Keep the details in the server logs only: they can include customer data.
+    traceback.print_exception(type(exc), exc, exc.__traceback__)
     return JSONResponse(
         status_code=500,
-        content={
-            "error": str(exc),
-            "type": type(exc).__name__,
-            "traceback": traceback.format_exc()
-        }
+        content={"detail": "Something went wrong. Please try again, or call or WhatsApp us."}
     )
 
 # Configure CORS Middleware

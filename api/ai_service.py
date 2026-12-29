@@ -63,8 +63,9 @@ async def query_gemini(prompt: str, system_instruction: str = "", api_key: str =
         except HTTPException as he:
             raise he
         except Exception as e:
-            print(f"Exception during Gemini Query: {e}")
-            raise HTTPException(status_code=500, detail=f"AI Service processing error: {str(e)}")
+            # Log only the error type, because the message can contain the API key in the URL.
+            print(f"Exception during Gemini Query: {type(e).__name__}")
+            raise HTTPException(status_code=500, detail="The assistant is unavailable right now.")
 
 class AIService:
     @staticmethod
